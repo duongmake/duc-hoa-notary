@@ -43,11 +43,31 @@ export default function AdminPage() {
   const searchedDocs = rawDocuments.filter((doc: any) => {
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
+    
+    // Thông tin cơ bản
     const customerA = (doc.customer_a || '').toLowerCase();
     const customerB = (doc.customer_b || '').toLowerCase();
     const code = (doc.code || '').toLowerCase();
     const docName = (doc.document_name || '').toLowerCase();
-    return customerA.includes(term) || customerB.includes(term) || code.includes(term) || docName.includes(term);
+    
+    // Thông tin nhân sự
+    const notaryPublic = (doc.notary_public || '').toLowerCase();
+    const drafter = (doc.drafter || '').toLowerCase();
+    const clerk = (doc.clerk || '').toLowerCase();
+    
+    // ĐÃ THÊM: Trạng thái tiến độ
+    const status = (doc.status || '').toLowerCase();
+
+    return (
+      customerA.includes(term) || 
+      customerB.includes(term) || 
+      code.includes(term) || 
+      docName.includes(term) ||
+      notaryPublic.includes(term) || 
+      drafter.includes(term) ||      
+      clerk.includes(term) ||
+      status.includes(term) // Cho phép tìm kiếm theo trạng thái (VD: gõ "9" hoặc "hoàn thành")
+    );
   });
   
   let documents = [...searchedDocs];
