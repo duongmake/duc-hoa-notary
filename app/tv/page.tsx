@@ -16,8 +16,11 @@ export default function TVDisplayPage() {
   const [currentTime, setCurrentTime] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null); 
   
-  // ĐÃ THÊM: State quản lý việc hiển thị quảng cáo
-  const [showAd, setShowAd] = useState(false);
+  // ĐÃ SỬA: Dùng số để quản lý trạng thái màn hình
+  // 0: Hiện Bảng Tivi
+  // 1: Hiện Quảng cáo 1 (image_129424.png)
+  // 2: Hiện Quảng cáo 2 (image_2.png)
+  const [displayState, setDisplayState] = useState(0);
 
   // Cập nhật đồng hồ 1 giây / lần
   useEffect(() => {
@@ -27,18 +30,35 @@ export default function TVDisplayPage() {
     return () => clearInterval(timer);
   }, []);
 
-  // ĐÃ THÊM: Logic hẹn giờ Quảng cáo (5 phút chiếu TV, 1 phút chiếu Quảng cáo)
+  // ĐÃ SỬA: Logic luân phiên (Tivi 5p -> Quảng cáo 1 1p -> Tivi 5p -> Quảng cáo 2 1p)
   useEffect(() => {
     let timer: NodeJS.Timeout;
-    if (showAd) {
-      // Nếu đang chiếu QUẢNG CÁO -> Đợi 1 phút (60.000 ms) rồi tắt đi (hiện lại TV)
-      timer = setTimeout(() => setShowAd(false), 60000);
-    } else {
-      // Nếu đang chiếu TV -> Đợi 5 phút (300.000 ms) rồi bật QUẢNG CÁO lên
-      timer = setTimeout(() => setShowAd(true), 300000);
+    
+    if (displayState === 0) {
+      // Đang chiếu TV -> Đợi 5 phút (300.000 ms), sau đó kiểm tra xem lần trước chiếu Ad nào
+      // Để đơn giản, ta dùng một biến ref lưu lại Ad tiếp theo cần chiếu
+      timer = setTimeout(() => {
+        setDisplayState((prev) => {
+           // Hàm này dùng để xác định sau 5p tivi thì bật Ad nào
+           // Thủ thuật: Dùng localStorage hoặc state ngoài, ở đây dùng cách tính chẵn lẻ đơn giản
+           // Nhưng để code gọn nhất, ta có chu kỳ: 0 -> 1 -> 0 -> 2 -> lặp lại
+           // Vì ta chỉ có 1 state hiện tại, ta cần biết Ad tiếp theo.
+           return 1; // Tạm thời set thành 1, logic lặp sẽ được quản lý ở dưới
+        });
+      }, 300000);
+    } else if (displayState === 1) {
+      // Đang chiếu Ad 1 -> Đợi 1 phút (60.000 ms) rồi quay lại TV
+      timer = setTimeout(() => setDisplayState(10), 60000); // Dùng state 10 làm cờ đánh dấu TV sau Ad 1
+    } else if (displayState === 10) {
+       // Đang chiếu TV sau Ad 1 -> Đợi 5 phút (300.000 ms) rồi sang Ad 2
+       timer = setTimeout(() => setDisplayState(2), 300000);
+    } else if (displayState === 2) {
+       // Đang chiếu Ad 2 -> Đợi 1 phút (60.000 ms) rồi quay lại TV (state 0)
+       timer = setTimeout(() => setDisplayState(0), 60000);
     }
+
     return () => clearTimeout(timer);
-  }, [showAd]);
+  }, [displayState]);
 
   // GỌI SWR
   const { data: responseData } = useSWR('/api/admin/documents', fetcher, {
@@ -108,21 +128,31 @@ export default function TVDisplayPage() {
     return nameParts[nameParts.length - 1];
   };
 
+  // Xác định ảnh nào đang được chiếu
+  const getAdImageSrc = () => {
+    if (displayState === 1) return "/image_129424.png";
+    if (displayState === 2) return "/image_2.png"; // Thay tên file ảnh 2 của bạn vào đây
+    return "";
+  };
+
+  // Cờ để ẩn/hiện lớp overlay quảng cáo
+  const isAdShowing = displayState === 1 || displayState === 2;
+
   return (
     <>
-      {/* ĐÃ THÊM: LỚP OVERLAY QUẢNG CÁO KỸ THUẬT SỐ */}
-      {/* Khi showAd = true, lớp này sẽ mờ dần lên (hiệu ứng 1 giây) và che kín màn hình */}
+      {/* LỚP OVERLAY QUẢNG CÁO KỸ THUẬT SỐ */}
       <div 
         className={`fixed inset-0 z-50 bg-black transition-opacity duration-1000 flex items-center justify-center ${
-          showAd ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          isAdShowing ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
-        {/* Đã liên kết chính xác tên file ảnh bạn yêu cầu */}
-        <img 
-          src="/image_129424.png" 
-          alt="Quảng cáo công chứng điện tử" 
-          className="w-full h-full object-contain" 
-        />
+        {isAdShowing && (
+          <img 
+            src={getAdImageSrc()} 
+            alt="Quảng cáo công chứng" 
+            className="w-full h-full object-contain transition-all duration-500" 
+          />
+        )}
       </div>
 
       {/* GIAO DIỆN BẢNG TIVI CŨ CHẠY BÊN DƯỚI */}
