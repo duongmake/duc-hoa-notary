@@ -131,7 +131,7 @@ export default function TVDisplayPage() {
   // Xác định ảnh nào đang được chiếu
   const getAdImageSrc = () => {
     if (displayState === 1) return "/image_129424.png";
-    if (displayState === 2) return "/image_2.png"; // Thay tên file ảnh 2 của bạn vào đây
+    if (displayState === 2) return "/image_3.png"; // Thay tên file ảnh 2 của bạn vào đây
     return "";
   };
 
