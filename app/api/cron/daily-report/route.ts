@@ -48,7 +48,7 @@ export async function GET(request: Request) {
       service: 'gmail',
       auth: {
         user: 'duongmake3@gmail.com', // Thay bằng email gửi
-        pass: 'xozy zvzo zgul fqch'      // Thay bằng Mật khẩu ứng dụng (App Password)
+        pass: 'fzny nptq xzlo qfje'      // Thay bằng Mật khẩu ứng dụng (App Password)
       }
     });
 
